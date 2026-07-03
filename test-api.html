@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图书管理系统 - API 测试</title>
+    <style>
+        :root {
+            --bg: #f0f2f5;
+            --card: #fff;
+            --primary: #1677ff;
+            --success: #52c41a;
+            --border: #d9d9d9;
+            --text: #333;
+            --text-secondary: #666;
+            --text-muted: #999;
+            --shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 28px 32px;
+            text-align: center;
+            box-shadow: 0 2px 12px rgba(102,126,234,0.3);
+        }
+        .header h1 { font-size: 22px; font-weight: 600; letter-spacing: 0.5px; }
+        .header p { margin-top: 6px; opacity: 0.85; font-size: 13px; }
+        .container {
+            max-width: 1400px;
+            margin: 24px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            padding: 24px;
+            transition: box-shadow 0.2s;
+        }
+        .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .method-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .method-get { background: #e6f7ff; color: #1677ff; border: 1px solid #91caff; }
+        .card-title { font-size: 15px; font-weight: 600; }
+        .card-url {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            background: #fafafa;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-top: 4px;
+            word-break: break-all;
+        }
+        .form-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .form-row label { font-size: 13px; color: var(--text-secondary); white-space: nowrap; min-width: 50px; }
+        .form-row input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-row input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(22,119,255,0.1);
+        }
+        .btn {
+            padding: 9px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: #4096ff; }
+        .btn-primary:active { background: #0958d9; }
+        .btn-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .result-box {
+            margin-top: 16px;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            max-height: 320px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            position: relative;
+        }
+        .result-box.success { border-left: 3px solid var(--success); }
+        .result-box.error { border-left: 3px solid #ff4d4f; }
+        .result-box.loading { border-left: 3px solid #faad14; }
+        .result-label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+        .status-dot {
+            display: inline-block;
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+        .status-dot.online { background: #52c41a; box-shadow: 0 0 6px #52c41a; }
+        .status-dot.offline { background: #ff4d4f; }
+        .service-status {
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📚 图书管理系统-V5 API 测试面板</h1>
+        <p>JDK 17 · Spring Boot 3.2.6 · MyBatis</p>
+    </div>
+
+    <div class="container">
+
+        <!-- 用户服务 -->
+        <div class="card">
+            <div class="card-header">
+                <span class="method-badge method-get">GET</span>
+                <div>
+                    <div class="card-title">👤 查询用户</div>
+                    <div class="card-url">http://localhost:8101/user/{uid}</div>
+                    <div class="service-status"><span class="status-dot offline" id="dot-user"></span>user-service :8101</div>
+                </div>
+            </div>
+            <div class="form-row">
+                <label>用户 ID</label>
+                <input type="number" id="uid" placeholder="请输入用户ID" value="1" min="1">
+            </div>
+            <div class="btn-actions">
+                <button class="btn btn-primary" onclick="callUser()">🚀 发送请求</button>
+            </div>
+            <div class="result-label">响应结果</div>
+            <div class="result-box" id="result-user">等待请求...</div>
+        </div>
+
+        <!-- 图书服务 -->
+        <div class="card">
+            <div class="card-header">
+                <span class="method-badge method-get">GET</span>
+                <div>
+                    <div class="card-title">📖 查询图书</div>
+                    <div class="card-url">http://localhost:8201/book/{bid}</div>
+                    <div class="service-status"><span class="status-dot offline" id="dot-book"></span>book-service :8201</div>
+                </div>
+            </div>
+            <div class="form-row">
+                <label>图书 ID</label>
+                <input type="number" id="bid" placeholder="请输入图书ID" value="1" min="1">
+            </div>
+            <div class="btn-actions">
+                <button class="btn btn-primary" onclick="callBook()">🚀 发送请求</button>
+            </div>
+            <div class="result-label">响应结果</div>
+            <div class="result-box" id="result-book">等待请求...</div>
+        </div>
+
+        <!-- 借阅服务 -->
+        <div class="card">
+            <div class="card-header">
+                <span class="method-badge method-get">GET</span>
+                <div>
+                    <div class="card-title">📋 查询借阅详情</div>
+                    <div class="card-url">http://localhost:8301/borrow/{uid}</div>
+                    <div class="service-status"><span class="status-dot offline" id="dot-borrow"></span>borrow-service :8301</div>
+                </div>
+            </div>
+            <div class="form-row">
+                <label>用户 ID</label>
+                <input type="number" id="buid" placeholder="请输入用户ID" value="1" min="1">
+            </div>
+            <div class="btn-actions">
+                <button class="btn btn-primary" onclick="callBorrow()">🚀 发送请求</button>
+            </div>
+            <div class="result-label">响应结果</div>
+            <div class="result-box" id="result-borrow">等待请求...</div>
+        </div>
+    </div>
+
+    <script>
+        const API = {
+            user:   'http://localhost:8101/user/',
+            book:   'http://localhost:8201/book/',
+            borrow: 'http://localhost:8301/borrow/'
+        };
+
+        function formatJSON(data) {
+            try {
+                return JSON.stringify(typeof data === 'string' ? JSON.parse(data) : data, null, 2);
+            } catch {
+                return String(data);
+            }
+        }
+
+        async function callAPI(url, resultId, dotId) {
+            const box = document.getElementById(resultId);
+            box.className = 'result-box loading';
+            box.textContent = '⏳ 请求中...';
+
+            try {
+                const res = await fetch(url);
+                const text = await res.text();
+                box.className = res.ok ? 'result-box success' : 'result-box error';
+                box.textContent = `HTTP ${res.status} ${res.statusText}\n\n${formatJSON(text)}`;
+                updateDot(dotId, true);
+            } catch (err) {
+                box.className = 'result-box error';
+                box.textContent = `❌ 请求失败：${err.message}\n\n请确认服务是否已启动。`;
+                updateDot(dotId, false);
+            }
+        }
+
+        function updateDot(dotId, online) {
+            const dot = document.getElementById(dotId);
+            dot.className = 'status-dot ' + (online ? 'online' : 'offline');
+        }
+
+        function callUser()   { callAPI(API.user   + document.getElementById('uid').value,  'result-user',   'dot-user'); }
+        function callBook()   { callAPI(API.book   + document.getElementById('bid').value,  'result-book',   'dot-book'); }
+        function callBorrow() { callAPI(API.borrow + document.getElementById('buid').value, 'result-borrow', 'dot-borrow'); }
+
+        // 支持回车发送
+        document.getElementById('uid').addEventListener('keydown',  e => { if (e.key === 'Enter') callUser(); });
+        document.getElementById('bid').addEventListener('keydown',  e => { if (e.key === 'Enter') callBook(); });
+        document.getElementById('buid').addEventListener('keydown', e => { if (e.key === 'Enter') callBorrow(); });
+
+        // 页面加载时自动检测服务状态
+        async function checkHealth() {
+            for (const [name, url] of [
+                ['user',   'http://localhost:8101/user/1'],
+                ['book',   'http://localhost:8201/book/1'],
+                ['borrow', 'http://localhost:8301/borrow/1']
+            ]) {
+                try {
+                    const res = await fetch(url);
+                    updateDot('dot-' + name, true);
+                } catch {
+                    updateDot('dot-' + name, false);
+                }
+            }
+        }
+        checkHealth();
+    </script>
+</body>
+</html>
